@@ -50,15 +50,31 @@ const MAPS_URL = "";
         const wd = parseFloat(el.style.getPropertyValue("--w"));
         const c = el.cfg;
         c.stop = true;
-        c.d = i * 170;
+        c.dur = 250;                            // cada letra llega rápido
+        c.d = 40 + i * 275;                     // y la siguiente sale apenas llegó la anterior
         c.fx = el.dataset.from === "l" ? -((x + wd) / 1242) * 100 - 4 : ((1242 - x) / 1242) * 100 + 4;
         c.fy = between(-3, 3);
         c.fr = (el.dataset.from === "l" ? -1 : 1) * between(12, 22);
-        c.dur = 1150;
       });
   });
-  card.querySelectorAll(".num").forEach((el, i) => (el.cfg.d = 150 + i * 180));
-  card.querySelectorAll(".side").forEach((el) => (el.cfg.d = between(50, 350)));
+
+  // Recortes de los costados: se arrastran desde su borde a saltitos (stop-motion)
+  card.querySelectorAll(".side").forEach((el) => {
+    const x = parseFloat(el.style.getPropertyValue("--x"));
+    const wd = parseFloat(el.style.getPropertyValue("--w"));
+    const c = el.cfg;
+    c.stop = true;
+    c.dur = between(520, 680);
+    c.d = between(0, 220);
+    c.fx = el.dataset.from === "l" ? -((x + wd) / 1242) * 100 - 3 : ((1242 - x) / 1242) * 100 + 3;
+    c.fy = between(-4, 4);
+    c.fr = (el.dataset.from === "l" ? -1 : 1) * between(10, 20);
+  });
+
+  // Todo lo demás (textos y recortes del centro) aparece en su lugar, desde atrás
+  pieces.forEach((el) => {
+    if (!el.cfg.stop) { el.cfg.pop = true; el.cfg.d = between(0, 120); }
+  });
 
   // Destellos: estrellas en los espacios libres (centro x, centro y, tamaño en px del PSD)
   const SPARKS = [
@@ -113,7 +129,7 @@ const MAPS_URL = "";
   // Entrada stop-motion de las letras: se arrastran desde afuera a saltitos
   // (cuadros fijos, sin interpolar), con pequeños rebotes y giros sueltos.
   function dragStop(target, c) {
-    const N = 11;                               // cuadros del arrastre (~10 por segundo)
+    const N = Math.max(5, Math.round(c.dur / 60)); // cuadros fijos (~16 por segundo)
     const fx = (c.fx * W()) / 100, fy = (c.fy * W()) / 100, h = 14 * U();
     const frames = [];
     for (let k = 0; k <= N; k++) {
@@ -129,6 +145,14 @@ const MAPS_URL = "";
       });
     }
     return target.animate(frames, { duration: c.dur, delay: c.d, fill: "backwards" });
+  }
+
+  // Aparece en su lugar desde atrás: chico, desenfocado y transparente -> nítido
+  function pop(target, c) {
+    return target.animate([
+      { opacity: 0, transform: "scale(.84)", filter: "blur(6px)" },
+      { opacity: 1, transform: "none", filter: "blur(0px)" },
+    ], { duration: 450, delay: c.d, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
   }
 
   // Entrada sutil de textos secundarios
@@ -168,6 +192,7 @@ const MAPS_URL = "";
     const isPiece = el.classList.contains("pc");
     const target = isPiece ? el.querySelector(".in") : el;
     const anim = el.cfg.stop ? dragStop(target, el.cfg)
+      : el.cfg.pop ? pop(target, el.cfg)
       : isPiece || el.classList.contains("big") ? drag(target, el.cfg) : rise(el);
     target.style.opacity = "1";
     anim.finished.then(() => {
@@ -188,7 +213,7 @@ const MAPS_URL = "";
         start(en.target);
       }
     });
-  }, { rootMargin: "0px 0px -10% 0px", threshold: 0.12 });
+  }, { rootMargin: "0px 0px -4% 0px", threshold: 0.05 });
 
   // Pausa lo que sale de pantalla (ahorra batería)
   const idle = new IntersectionObserver((entries) => {
