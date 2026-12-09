@@ -2,7 +2,7 @@
    UBICACIÓN: pegá acá el link exacto de Google Maps
    (por ejemplo "https://maps.app.goo.gl/xxxxxxxx").
    ========================================================= */
-const MAPS_URL = "";
+const MAPS_URL = "https://maps.app.goo.gl/4v2qa2KdPBhVhmJt7";
 
 (function () {
   const mapa = document.getElementById("btn-mapa");
