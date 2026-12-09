@@ -50,8 +50,11 @@ const MAPS_URL = "";
         const wd = parseFloat(el.style.getPropertyValue("--w"));
         const c = el.cfg;
         c.stop = true;
-        c.dur = 250;                            // cada letra llega rápido
-        c.d = 40 + i * 275;                     // y la siguiente sale apenas llegó la anterior
+        c.dur = 420;                            // llega rápido, a saltos grandes
+        c.d = i * 55;                           // la siguiente sale enseguida detrás
+        if (w.getAttribute("aria-label") === "TO") c.d = 460 + i * 120; // el TO termina justo después que LICENCIADA
+        c.hop = 34;                             // alto de cada saltito (px del PSD)
+        c.wob = 7;                              // giro suelto de cada cuadro (deg)
         c.fx = el.dataset.from === "l" ? -((x + wd) / 1242) * 100 - 4 : ((1242 - x) / 1242) * 100 + 4;
         c.fy = between(-3, 3);
         c.fr = (el.dataset.from === "l" ? -1 : 1) * between(12, 22);
@@ -69,6 +72,8 @@ const MAPS_URL = "";
     c.fx = el.dataset.from === "l" ? -((x + wd) / 1242) * 100 - 3 : ((1242 - x) / 1242) * 100 + 3;
     c.fy = between(-4, 4);
     c.fr = (el.dataset.from === "l" ? -1 : 1) * between(10, 20);
+    c.hop = 36;
+    c.wob = 5;
   });
 
   // Todo lo demás (textos y recortes del centro) aparece en su lugar, desde atrás
@@ -129,13 +134,13 @@ const MAPS_URL = "";
   // Entrada stop-motion de las letras: se arrastran desde afuera a saltitos
   // (cuadros fijos, sin interpolar), con pequeños rebotes y giros sueltos.
   function dragStop(target, c) {
-    const N = Math.max(5, Math.round(c.dur / 60)); // cuadros fijos (~16 por segundo)
-    const fx = (c.fx * W()) / 100, fy = (c.fy * W()) / 100, h = 14 * U();
+    const N = Math.max(6, Math.round(c.dur / 65)); // cuadros fijos (~15 por segundo)
+    const fx = (c.fx * W()) / 100, fy = (c.fy * W()) / 100, h = (c.hop || 14) * U();
     const frames = [];
     for (let k = 0; k <= N; k++) {
       const t = k / N, p = 1 - Math.pow(1 - t, 1.6), rest = 1 - p;
       const hop = k === N ? 0 : (k % 2 ? -h : h * 0.3) * (0.4 + rest);
-      const wob = k === N ? 0 : (k % 2 ? 1 : -1) * between(2, 5) * (0.3 + rest);
+      const wob = k === N ? 0 : (k % 2 ? 1 : -1) * between(0.5, 1) * (c.wob || 4) * (0.3 + rest);
       frames.push({
         offset: t,
         opacity: 1,
