@@ -39,11 +39,23 @@ const MAPS_URL = "";
     };
   });
 
-  // Escalonado: los recortes de una misma palabra entran uno detrás del otro
+  // Letras recortadas: la mitad izquierda entra desde la izquierda y la mitad
+  // derecha desde la derecha, de afuera de la tarjeta, una detrás de la otra
+  // en el orden de lectura.
   card.querySelectorAll(".word").forEach((w) => {
     [...w.querySelectorAll(".pc")]
       .sort((a, b) => parseFloat(a.style.getPropertyValue("--x")) - parseFloat(b.style.getPropertyValue("--x")))
-      .forEach((el, i) => (el.cfg.d = i * 120));
+      .forEach((el, i) => {
+        const x = parseFloat(el.style.getPropertyValue("--x"));
+        const wd = parseFloat(el.style.getPropertyValue("--w"));
+        const c = el.cfg;
+        c.stop = true;
+        c.d = i * 170;
+        c.fx = el.dataset.from === "l" ? -((x + wd) / 1242) * 100 - 4 : ((1242 - x) / 1242) * 100 + 4;
+        c.fy = between(-3, 3);
+        c.fr = (el.dataset.from === "l" ? -1 : 1) * between(12, 22);
+        c.dur = 1150;
+      });
   });
   card.querySelectorAll(".num").forEach((el, i) => (el.cfg.d = 150 + i * 180));
   card.querySelectorAll(".side").forEach((el) => (el.cfg.d = between(50, 350)));
@@ -98,6 +110,27 @@ const MAPS_URL = "";
     ], { duration: c.dur, delay: c.d, fill: "backwards" });
   }
 
+  // Entrada stop-motion de las letras: se arrastran desde afuera a saltitos
+  // (cuadros fijos, sin interpolar), con pequeños rebotes y giros sueltos.
+  function dragStop(target, c) {
+    const N = 11;                               // cuadros del arrastre (~10 por segundo)
+    const fx = (c.fx * W()) / 100, fy = (c.fy * W()) / 100, h = 14 * U();
+    const frames = [];
+    for (let k = 0; k <= N; k++) {
+      const t = k / N, p = 1 - Math.pow(1 - t, 1.6), rest = 1 - p;
+      const hop = k === N ? 0 : (k % 2 ? -h : h * 0.3) * (0.4 + rest);
+      const wob = k === N ? 0 : (k % 2 ? 1 : -1) * between(2, 5) * (0.3 + rest);
+      frames.push({
+        offset: t,
+        opacity: 1,
+        transform: k === N ? "none"
+          : `translate(${fx * rest}px,${fy * rest + hop}px) rotate(${c.fr * rest + wob}deg)`,
+        easing: "steps(1,end)",
+      });
+    }
+    return target.animate(frames, { duration: c.dur, delay: c.d, fill: "backwards" });
+  }
+
   // Entrada sutil de textos secundarios
   function rise(el) {
     return el.animate([
@@ -134,7 +167,8 @@ const MAPS_URL = "";
   function start(el) {
     const isPiece = el.classList.contains("pc");
     const target = isPiece ? el.querySelector(".in") : el;
-    const anim = isPiece || el.classList.contains("big") ? drag(target, el.cfg) : rise(el);
+    const anim = el.cfg.stop ? dragStop(target, el.cfg)
+      : isPiece || el.classList.contains("big") ? drag(target, el.cfg) : rise(el);
     target.style.opacity = "1";
     anim.finished.then(() => {
       anim.cancel();                         // libera la capa de la GPU al terminar
