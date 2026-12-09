@@ -1,0 +1,62 @@
+/* ===== Paleta (Rose Milkshake) ===== */
+:root{
+  --p1:#FFE9ED; --p2:#FFC9D4; --p3:#FFA6BB; --p4:#FF7FA1; --p5:#E4587C; --p6:#B93C5F;
+  --u:calc(100cqw / 1242);           /* 1 px del PSD */
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--p1);-webkit-text-size-adjust:100%}
+body{min-height:100vh;overflow-x:hidden;display:flex;justify-content:center;background:var(--p1)}
+
+/* ===== Tarjeta ===== */
+.card{
+  position:relative;
+  width:min(100vw,540px);
+  aspect-ratio:1242 / 7019;
+  container-type:inline-size;
+  overflow:hidden;
+  background:#ececec url(img/fondo-tile.webp) top center / 100% auto repeat-y;
+}
+
+/* ===== Piezas (todas en el mismo orden de capas que el PSD) ===== */
+.p{
+  position:absolute;
+  left:calc(var(--x) * var(--u));
+  top:calc(var(--y) * var(--u));
+  width:calc(var(--w) * var(--u));
+  z-index:3;
+}
+.p img{display:block;width:100%;height:auto}
+/* La sombra de papel viene horneada en la imagen (8px extra a la derecha, 10 abajo) */
+.p img:not(.soft){width:calc((var(--w) + 8) * var(--u));max-width:none}
+
+/* Botones */
+.btn{display:block;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.btn .fl{position:relative}
+.btn .bi{
+  position:absolute;
+  left:calc(var(--bx) * var(--u));
+  top:calc(var(--by) * var(--u));
+  width:calc(var(--w) * var(--u));
+}
+.btn:focus-visible{outline:3px solid var(--p6);outline-offset:4px;border-radius:8px}
+.btn:active .in{scale:.96}
+
+/* ===== Animaciones =====
+   Se hacen con Web Animations en script.js (valores fijos en px/deg,
+   solo transform y opacity) para que el celular las mueva en la GPU. */
+.js .pc .in,.js .tx{opacity:0}
+
+/* Destellos de estrellas (solo en espacios libres, debajo de todo) */
+.sp{
+  position:absolute;z-index:1;pointer-events:none;
+  left:calc((var(--x) - var(--s) / 2) * var(--u));
+  top:calc((var(--y) - var(--s) / 2) * var(--u));
+  width:calc(var(--s) * var(--u));
+}
+.sp img{display:block;width:100%;height:auto;opacity:0;transform:scale(.2)}
+
+/* Accesibilidad: sin movimiento */
+@media (prefers-reduced-motion:reduce){
+  .js .pc .in,.js .tx{opacity:1 !important}
+}
